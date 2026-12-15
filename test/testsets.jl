@@ -149,6 +149,20 @@ end
         @test ts_displayed.description == "inner"
         @test 4.29 <= ts_displayed.time_end - ts_displayed.time_start < 6.0
     end
+
+    ## Julia 1.13+ errors when a finished DefaultTestSet is finished again.
+    ## TestItemRunner records such sets. Older versions do not error.
+    @static if VERSION >= v"1.13"
+        @testset "already finished DefaultTestSet" begin
+            ts_inner = DefaultTestSet("inner")
+            Test.record(ts_inner, Test.Fail(:test, :(1 == 2), nothing, nothing, LineNumberNode(1)))
+            ts_outer = ReportingTestSet("outer")
+            Test.@with_testset ts_outer begin
+                Test.finish(ts_inner)
+            end
+            @test TestReports.display_reporting_testset(ts_outer) === nothing
+        end
+    end
 end
 
 @testset "any_problems" begin
