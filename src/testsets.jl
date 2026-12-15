@@ -372,6 +372,15 @@ function display_reporting_testset(ts::ReportingTestSet)
         # output from Pkg.test()
         for r in ts_default.results
             if r isa DefaultTestSet
+                @static if VERSION >= v"1.13"
+                    ## A set that is already finished (e.g. by TestItemRunner)
+                    ## must not be finished again: finish errors on 1.13+.
+                    ## Print it as finish would at the top level.
+                    if r.time_end != 0.0
+                        Test.TESTSET_PRINT_ENABLE[] && Test.print_test_results(r)
+                        continue
+                    end
+                end
                 # finish sets `time_end=time()` for r. Previously we have set time_start to 0 and time_end to
                 # the time taken, so this is a way of ensuring the correct time is displayed. On 1.13+
                 # `time_start` is `const` and is instead back-dated in `add_to_ts_default!`
